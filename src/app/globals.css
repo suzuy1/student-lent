@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+:root {
+  /* Warna Dasar — Student Lend Design System */
+  --primary: #176B50;
+  --primary-hover: #125640;
+  --secondary: #DDF3E8;
+  --surface: #FFFFFF;
+  --bg: #F4F7F5;
+  --text: #13221C;
+  --text-2: #62726B;
+  --border: #DCE3DF;
+  --warning: #D98A2B;
+  --warning-bg: #FDF3E1;
+  --danger: #D64545;
+  --danger-bg: #FCEAEA;
+  --scrim: rgba(13, 24, 19, 0.52);
+
+  /* Lencana Status Baku (SRS 6.4) */
+  --st-tersedia-bg: #DDF3E8;
+  --st-tersedia-text: #176B50;
+  --st-menunggu-bg: #FEF0C7;
+  --st-menunggu-text: #9A6700;
+  --st-dipesan-bg: #EBE4FF;
+  --st-dipesan-text: #5932EA;
+  --st-dipinjam-bg: #DCEBFF;
+  --st-dipinjam-text: #1D5BD6;
+  --st-selesai-bg: #D5F3F0;
+  --st-selesai-text: #0F6E66;
+  --st-ditolak-bg: #FCEAEA;
+  --st-ditolak-text: #C93636;
+  --st-dibatalkan-bg: #E8ECEA;
+  --st-dibatalkan-text: #52605A;
+  --st-terlambat-bg: #991B1B;
+  --st-terlambat-text: #FFFFFF;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-plus-jakarta), sans-serif;
+  }
+}
+
+@keyframes slideUpExit {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100%);
+    opacity: 0.92;
+  }
+}
+
+@keyframes slideUpEnter {
+  0% {
+    transform: translateY(48px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-up-exit {
+  animation: slideUpExit 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-slide-up-enter {
+  animation: slideUpEnter 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
