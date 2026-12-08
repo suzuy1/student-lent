@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -18,6 +19,7 @@ import type { SessionUser } from "@/lib/session";
 interface AppShellProps {
   user: SessionUser;
   unreadNotifications?: number;
+  unreadMessages?: number;
   searchQuery?: string;
   onSearchChange?: (val: string) => void;
   onSearchSubmit?: (val: string) => void;
@@ -48,7 +50,8 @@ function getInitials(name: string): string {
 
 export default function AppShell({
   user,
-  unreadNotifications = 0,
+  unreadNotifications,
+  unreadMessages,
   searchQuery = "",
   onSearchChange,
   onSearchSubmit,
@@ -57,6 +60,57 @@ export default function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const initials = getInitials(user.nama_lengkap);
+
+  const [liveUnreadMessages, setLiveUnreadMessages] = useState<number>(unreadMessages ?? 0);
+  const [liveUnreadNotifications, setLiveUnreadNotifications] = useState<number>(
+    unreadNotifications ?? 0
+  );
+
+  useEffect(() => {
+    if (typeof unreadMessages === "number") {
+      setLiveUnreadMessages(unreadMessages);
+    }
+  }, [unreadMessages]);
+
+  useEffect(() => {
+    if (typeof unreadNotifications === "number") {
+      setLiveUnreadNotifications(unreadNotifications);
+    }
+  }, [unreadNotifications]);
+
+  const fetchUnreadCounts = useCallback(async () => {
+    if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+      return;
+    }
+    try {
+      const res = await fetch("/api/unread-counts", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.ok) {
+        setLiveUnreadMessages(json.unreadMessages ?? 0);
+        setLiveUnreadNotifications(json.unreadNotifications ?? 0);
+      }
+    } catch {
+      // Abaikan gangguan jaringan sementara
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchUnreadCounts();
+
+    const intervalId = window.setInterval(fetchUnreadCounts, 4000);
+    const handleFocus = () => fetchUnreadCounts();
+    const handleBadgeEvent = () => fetchUnreadCounts();
+
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("student-lend:refresh-badges", handleBadgeEvent);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("student-lend:refresh-badges", handleBadgeEvent);
+    };
+  }, [fetchUnreadCounts]);
 
   function handleHeaderSearch(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -72,10 +126,10 @@ export default function AppShell({
 
   return (
     <div className="min-h-screen bg-[var(--bg)] pb-20 lg:pb-10">
-      {/* Top Bar Desktop — Satu Baris Rapi Sesuai Modul Desain */}
-      <header className="sticky top-0 z-30 hidden border-b border-[var(--border)] bg-[var(--surface)] lg:block">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
-          <div className="flex min-w-0 items-center gap-6">
+      {/* Top Bar Desktop */}
+      <header className="sticky top-0 z-30 hidden w-full border-b border-[var(--border)] bg-[var(--surface)] lg:block">
+        <div className="flex h-16 w-full items-center justify-between gap-4 px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-7">
             <Link href="/beranda" className="flex shrink-0 items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--primary)] text-white">
                 <svg
@@ -95,19 +149,19 @@ export default function AppShell({
                   <path d="m16 13 4 4-4 4" />
                 </svg>
               </div>
-              <span className="whitespace-nowrap text-[17px] font-bold tracking-tight text-[var(--primary)]">
+              <span className="whitespace-nowrap text-[18px] font-bold tracking-tight text-[var(--primary)]">
                 {APP_CONFIG.appName}
               </span>
             </Link>
 
-            <nav aria-label="Navigasi utama" className="flex items-center gap-1">
+            <nav aria-label="Navigasi utama" className="flex items-center gap-1.5">
               {DESKTOP_NAV_ITEMS.map((item) => {
                 const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition ${
+                    className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[13px] font-semibold transition ${
                       isActive
                         ? "bg-[var(--secondary)] text-[var(--primary)]"
                         : "text-[var(--text-2)] hover:bg-[var(--bg)] hover:text-[var(--text)]"
@@ -121,7 +175,7 @@ export default function AppShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
-            <form onSubmit={handleHeaderSearch} className="relative w-64">
+            <form onSubmit={handleHeaderSearch} className="relative w-60 xl:w-72">
               <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-2)]" />
               <input
                 type="search"
@@ -133,28 +187,33 @@ export default function AppShell({
               />
             </form>
 
+            {/* Ikon Pesan */}
             <Link
               href="/pesan"
               aria-label="Pesan"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--text)] transition hover:bg-[var(--bg)]"
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--text)] transition hover:bg-[var(--bg)]"
             >
               <MessageCircle className="h-4 w-4" />
+              {liveUnreadMessages > 0 && (
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--danger)]" />
+              )}
             </Link>
 
+            {/* Ikon Notifikasi */}
             <Link
               href="/notifikasi"
               aria-label="Notifikasi"
               className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--text)] transition hover:bg-[var(--bg)]"
             >
               <Bell className="h-4 w-4" />
-              {unreadNotifications > 0 && (
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-[var(--danger)]" />
+              {liveUnreadNotifications > 0 && (
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--danger)]" />
               )}
             </Link>
 
             <Link
               href="/profil"
-              className="flex max-w-[180px] shrink-0 items-center gap-2 rounded-full border border-[var(--border)] bg-white py-1 pr-3 pl-1.5 transition hover:bg-[var(--bg)]"
+              className="flex max-w-[190px] shrink-0 items-center gap-2 rounded-full border border-[var(--border)] bg-white py-1 pr-3.5 pl-1.5 transition hover:bg-[var(--bg)]"
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-xs font-bold text-[var(--primary)]">
                 {initials}
@@ -179,9 +238,12 @@ export default function AppShell({
               <Link
                 href="/pesan"
                 aria-label="Pesan"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--secondary)]/60"
+                className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--secondary)]/60"
               >
                 <MessageCircle className="h-4 w-4" />
+                {liveUnreadMessages > 0 && (
+                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--danger)]" />
+                )}
               </Link>
 
               <Link
@@ -190,7 +252,7 @@ export default function AppShell({
                 className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--secondary)]/60"
               >
                 <Bell className="h-4 w-4" />
-                {unreadNotifications > 0 && (
+                {liveUnreadNotifications > 0 && (
                   <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[var(--danger)]" />
                 )}
               </Link>
