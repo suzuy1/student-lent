@@ -14,6 +14,7 @@ import {
   MapPin,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
+import PageLoader from "@/components/PageLoader";
 import { APP_CONFIG } from "@/config/app.config";
 import type { SessionUser } from "@/lib/session";
 
@@ -81,9 +82,10 @@ export default function BerandaPage() {
 
   if (!user && isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-sm text-[var(--text-2)]">
-        Memuat Beranda...
-      </div>
+      <PageLoader
+        label="Memuat Beranda..."
+        sublabel="Menyiapkan barang tersedia di sekitarmu"
+      />
     );
   }
 

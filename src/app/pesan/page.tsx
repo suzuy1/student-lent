@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
+import PageLoader from "@/components/PageLoader";
 import type { SessionUser } from "@/lib/session";
 
 interface ChatThread {
@@ -339,9 +340,10 @@ function PesanContent() {
 
   if (!viewer && isLoading) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--bg)] text-sm text-[var(--text-2)]">
-        Memuat Pesan...
-      </div>
+      <PageLoader
+        label="Memuat Pesan..."
+        sublabel="Menyinkronkan percakapan"
+      />
     );
   }
 

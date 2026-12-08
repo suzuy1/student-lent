@@ -10,6 +10,7 @@ import {
   MapPin,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
+import PageLoader from "@/components/PageLoader";
 import type { SessionUser } from "@/lib/session";
 
 type TrxStatus =
@@ -134,9 +135,10 @@ export default function TransaksiListPage() {
 
   if (!viewer && isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-sm text-[var(--text-2)]">
-        Memuat Transaksi...
-      </div>
+      <PageLoader
+        label="Memuat Transaksi..."
+        sublabel="Memeriksa status peminjaman"
+      />
     );
   }
 

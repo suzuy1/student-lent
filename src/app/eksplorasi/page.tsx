@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
+import PageLoader from "@/components/PageLoader";
 import { APP_CONFIG } from "@/config/app.config";
 import type { SessionUser } from "@/lib/session";
 
@@ -207,9 +208,10 @@ function EksplorasiContent() {
 
   if (!viewer && isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-sm text-[var(--text-2)]">
-        Memuat Katalog Barang...
-      </div>
+      <PageLoader
+        label="Memuat Eksplorasi..."
+        sublabel="Mencari katalog barang kampus"
+      />
     );
   }
 
