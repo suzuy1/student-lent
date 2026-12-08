@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
 import { APP_CONFIG } from "@/config/app.config";
+import { processLoanReminders } from "@/lib/reminders";
 
 export interface AjukanPinjamFieldErrors {
   tanggal_mulai?: string;
@@ -29,16 +30,7 @@ export async function GET(request: Request) {
     const tabFilter = (searchParams.get("tab") ?? "berlangsung").trim(); // berlangsung | riwayat | semua
 
     const supabase = createSupabaseServerClient();
-
-    // Auto-batalkan pengajuan Menunggu Konfirmasi yang sudah melewati batas_respons
-    await supabase
-      .from("transaksi_peminjaman")
-      .update({
-        status: "Dibatalkan",
-        alasan_batal_tolak: "Melewati batas waktu respons pemilik (24 jam).",
-      })
-      .eq("status", "Menunggu Konfirmasi")
-      .lt("batas_respons", new Date().toISOString());
+    await processLoanReminders(supabase, true);
 
     // Ambil daftar id_barang milik user
     const { data: ownedBarang } = await supabase

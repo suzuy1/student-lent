@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
+import { processLoanReminders } from "@/lib/reminders";
 
 export async function GET() {
   try {
@@ -10,6 +11,7 @@ export async function GET() {
     }
 
     const supabase = createSupabaseServerClient();
+    await processLoanReminders(supabase);
 
     const { data: rows, error } = await supabase
       .from("notifikasi")

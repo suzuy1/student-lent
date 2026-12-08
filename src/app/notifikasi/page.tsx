@@ -40,12 +40,14 @@ function NotifIcon({ jenis }: { jenis: string }) {
       return <CheckCircle2 className="h-5 w-5 text-[var(--primary)]" />;
     case "pengajuan_ditolak":
     case "transaksi_dibatalkan":
+    case "peringatan_terlambat":
       return <XCircle className="h-5 w-5 text-[var(--danger)]" />;
     case "serah_terima":
     case "transaksi_selesai":
       return <PackageCheck className="h-5 w-5 text-[var(--primary)]" />;
     case "ulasan_baru":
       return <Star className="h-5 w-5 text-[#F5A623]" />;
+    case "pengingat_pengembalian":
     default:
       return <Clock className="h-5 w-5 text-[#8A5A00]" />;
   }
