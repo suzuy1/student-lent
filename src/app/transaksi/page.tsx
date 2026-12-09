@@ -10,7 +10,6 @@ import {
   MapPin,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
-import PageLoader from "@/components/PageLoader";
 import type { SessionUser } from "@/lib/session";
 
 type TrxStatus =
@@ -134,18 +133,14 @@ export default function TransaksiListPage() {
   }, [roleFilter, tabFilter, router]);
 
   if (!viewer && isLoading) {
-    return (
-      <PageLoader
-        label="Memuat Transaksi..."
-        sublabel="Memeriksa status peminjaman"
-      />
-    );
+    return <div className="min-h-[100dvh] bg-[var(--bg)]" />;
   }
 
   if (!viewer) return null;
 
   return (
     <AppShell user={viewer} unreadNotifications={unreadNotifications}>
+      <div className="animate-page-enter">
       <div className="mx-auto max-w-4xl">
         <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm lg:p-6">
           <h1 className="text-xl font-bold text-[var(--text)] lg:text-2xl">
@@ -277,6 +272,7 @@ export default function TransaksiListPage() {
             ))
           )}
         </section>
+      </div>
       </div>
     </AppShell>
   );

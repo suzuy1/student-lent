@@ -129,3 +129,34 @@
 .animate-loader-fade-up {
   animation: loader-fade-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+@keyframes top-bar-glide {
+  0% {
+    transform: translateX(-100%) scaleX(0.3);
+  }
+  50% {
+    transform: translateX(35%) scaleX(0.8);
+  }
+  100% {
+    transform: translateX(220%) scaleX(0.3);
+  }
+}
+
+.animate-top-bar-glide {
+  animation: top-bar-glide 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: page-enter 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

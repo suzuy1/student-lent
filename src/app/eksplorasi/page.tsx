@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
-import PageLoader from "@/components/PageLoader";
 import { APP_CONFIG } from "@/config/app.config";
 import type { SessionUser } from "@/lib/session";
 
@@ -207,12 +206,7 @@ function EksplorasiContent() {
     statusFilter !== "Tersedia";
 
   if (!viewer && isLoading) {
-    return (
-      <PageLoader
-        label="Memuat Eksplorasi..."
-        sublabel="Mencari katalog barang kampus"
-      />
-    );
+    return <div className="min-h-[100dvh] bg-[var(--bg)]" />;
   }
 
   if (!viewer) return null;
@@ -225,6 +219,7 @@ function EksplorasiContent() {
       onSearchChange={setSearchInput}
       onSearchSubmit={(q) => applyFilters({ q, page: 1 })}
     >
+      <div className="animate-page-enter">
       {/* Header Halaman & Kolom Pencarian */}
       <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm lg:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -510,6 +505,7 @@ function EksplorasiContent() {
           </>
         )}
       </section>
+      </div>
     </AppShell>
   );
 }

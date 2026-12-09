@@ -12,7 +12,6 @@ import {
   X,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
-import PageLoader from "@/components/PageLoader";
 import type { SessionUser } from "@/lib/session";
 
 interface ChatThread {
@@ -339,18 +338,14 @@ function PesanContent() {
   }
 
   if (!viewer && isLoading) {
-    return (
-      <PageLoader
-        label="Memuat Pesan..."
-        sublabel="Menyinkronkan percakapan"
-      />
-    );
+    return <div className="min-h-[100dvh] bg-[var(--bg)]" />;
   }
 
   if (!viewer) return null;
 
   return (
     <AppShell user={viewer} unreadNotifications={unreadNotifications}>
+      <div className="animate-page-enter">
       {/* Desktop: Full-bleed split screen | Mobile (402x874): Daftar mengikuti AppShell, Room full-screen */}
       <div className="w-full bg-[var(--surface)] lg:fixed lg:inset-x-0 lg:top-16 lg:bottom-0 lg:z-10 lg:flex lg:overflow-hidden lg:border-t lg:border-[var(--border)]">
         {/* Panel Kiri: Daftar Percakapan */}
@@ -693,6 +688,7 @@ function PesanContent() {
             </div>
           )}
         </section>
+      </div>
       </div>
     </AppShell>
   );

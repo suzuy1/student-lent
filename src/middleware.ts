@@ -81,7 +81,7 @@ async function isValidSessionToken(token: string, secret: string): Promise<boole
     const isSignatureValid = await crypto.subtle.verify(
       "HMAC",
       cryptoKey,
-      signatureBytes,
+      new Uint8Array(signatureBytes),
       encoder.encode(signedContent)
     );
 

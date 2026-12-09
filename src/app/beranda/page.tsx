@@ -14,7 +14,6 @@ import {
   MapPin,
 } from "lucide-react";
 import AppShell from "@/components/AppShell";
-import PageLoader from "@/components/PageLoader";
 import { APP_CONFIG } from "@/config/app.config";
 import type { SessionUser } from "@/lib/session";
 
@@ -81,12 +80,7 @@ export default function BerandaPage() {
   }
 
   if (!user && isLoading) {
-    return (
-      <PageLoader
-        label="Memuat Beranda..."
-        sublabel="Menyiapkan barang tersedia di sekitarmu"
-      />
-    );
+    return <div className="min-h-[100dvh] bg-[var(--bg)]" />;
   }
 
   if (!user) return null;
@@ -99,6 +93,7 @@ export default function BerandaPage() {
       onSearchChange={setSearchText}
       onSearchSubmit={(q) => goToSearch(q)}
     >
+      <div className="animate-page-enter">
       {/* Banner Sambutan & Pencarian */}
       {/* Banner Pencarian Utama */}
       <section className="rounded-3xl bg-[var(--primary)] p-6 text-white shadow-sm lg:px-8 lg:py-7">
@@ -240,6 +235,7 @@ export default function BerandaPage() {
           </div>
         )}
       </section>
+      </div>
     </AppShell>
   );
 }
