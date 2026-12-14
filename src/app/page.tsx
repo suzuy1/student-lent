@@ -23,11 +23,11 @@ function SplashContent() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-between bg-[var(--primary)] px-6 py-12 text-white">
-      <div />
+      <div suppressHydrationWarning />
 
       {/* Konten Tengah Splash Screen */}
-      <div className="flex flex-col items-center text-center">
-        <div className="mb-7 flex h-24 w-24 items-center justify-center rounded-[28px] bg-white shadow-lg">
+      <div className="flex flex-col items-center text-center" suppressHydrationWarning>
+        <div className="mb-7 flex h-24 w-24 items-center justify-center rounded-[28px] bg-white shadow-lg" suppressHydrationWarning>
           <svg
             width="44"
             height="44"
@@ -57,7 +57,7 @@ function SplashContent() {
       </div>
 
       {/* Footer Versi & Pintasan Masuk */}
-      <div className="flex flex-col items-center gap-3">
+      <div className="flex flex-col items-center gap-3" suppressHydrationWarning>
         <button
           type="button"
           onClick={() => router.push("/login")}

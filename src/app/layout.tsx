@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import TopRollingLoader from "@/components/TopRollingLoader";
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const plusJakartaSans = localFont({
+  src: [
+    { path: "./fonts/PlusJakartaSans-Regular.woff2", weight: "400" },
+    { path: "./fonts/PlusJakartaSans-Medium.woff2", weight: "500" },
+    { path: "./fonts/PlusJakartaSans-SemiBold.woff2", weight: "600" },
+    { path: "./fonts/PlusJakartaSans-Bold.woff2", weight: "700" },
+  ],
   variable: "--font-plus-jakarta",
   display: "swap",
 });

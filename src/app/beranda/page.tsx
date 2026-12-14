@@ -80,7 +80,7 @@ export default function BerandaPage() {
   }
 
   if (!user && isLoading) {
-    return <div className="min-h-[100dvh] bg-[var(--bg)]" />;
+    return <div className="min-h-[100dvh] bg-[var(--bg)]" suppressHydrationWarning />;
   }
 
   if (!user) return null;
