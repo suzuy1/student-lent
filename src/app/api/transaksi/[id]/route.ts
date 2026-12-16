@@ -5,6 +5,26 @@ import { APP_CONFIG } from "@/config/app.config";
 
 type TrxAction = "approve" | "reject" | "cancel" | "handover" | "complete";
 
+interface NotifPayload {
+  nim_penerima: string;
+  id_transaksi: number;
+  jenis: string;
+  isi: string;
+  waktu_kirim: string;
+  sudah_dibaca: boolean;
+}
+
+async function insertNotifications(
+  supabase: ReturnType<typeof createSupabaseServerClient>,
+  rows: NotifPayload[]
+) {
+  if (rows.length === 0) return;
+  const { error } = await supabase.from("notifikasi").insert(rows);
+  if (error) {
+    console.error("[notifikasi] gagal insert:", error);
+  }
+}
+
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> }
@@ -48,6 +68,21 @@ export async function GET(
       );
     }
 
+    const { data: barang } = await supabase
+      .from("barang")
+      .select(
+        "id_barang, nim_pemilik, foto, nama_barang, kategori, deskripsi_kondisi, titik_temu, jenis_pinjam, biaya_sewa, status"
+      )
+      .eq("id_barang", trx.id_barang)
+      .maybeSingle();
+
+    if (!barang) {
+      return NextResponse.json(
+        { ok: false, message: "Data barang terkait tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
     // Auto-batalkan bila Menunggu Konfirmasi melewati batas_respons 24 jam
     let currentTrx = trx;
     if (
@@ -55,6 +90,8 @@ export async function GET(
       new Date(currentTrx.batas_respons) < new Date()
     ) {
       const autoReason = "Melewati batas waktu respons pemilik (24 jam).";
+      const nowIso = new Date().toISOString();
+
       await supabase
         .from("transaksi_peminjaman")
         .update({
@@ -63,26 +100,30 @@ export async function GET(
         })
         .eq("id_transaksi", idTransaksi);
 
+      await insertNotifications(supabase, [
+        {
+          nim_penerima: currentTrx.nim_peminjam,
+          id_transaksi: idTransaksi,
+          jenis: "transaksi_dibatalkan",
+          isi: `Pengajuan untuk "${barang.nama_barang}" dibatalkan otomatis karena melewati batas waktu respons pemilik (24 jam).`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+        {
+          nim_penerima: barang.nim_pemilik,
+          id_transaksi: idTransaksi,
+          jenis: "transaksi_dibatalkan",
+          isi: `Pengajuan untuk "${barang.nama_barang}" dibatalkan otomatis karena belum dikonfirmasi dalam 24 jam.`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+      ]);
+
       currentTrx = {
         ...currentTrx,
         status: "Dibatalkan",
         alasan_batal_tolak: autoReason,
       };
-    }
-
-    const { data: barang } = await supabase
-      .from("barang")
-      .select(
-        "id_barang, nim_pemilik, foto, nama_barang, kategori, deskripsi_kondisi, titik_temu, jenis_pinjam, biaya_sewa, status"
-      )
-      .eq("id_barang", currentTrx.id_barang)
-      .maybeSingle();
-
-    if (!barang) {
-      return NextResponse.json(
-        { ok: false, message: "Data barang terkait tidak ditemukan." },
-        { status: 404 }
-      );
     }
 
     const isPeminjam = currentTrx.nim_peminjam === user.nim;
@@ -248,6 +289,26 @@ export async function PATCH(
             alasan_batal_tolak: "Melewati batas waktu respons pemilik (24 jam).",
           })
           .eq("id_transaksi", idTransaksi);
+
+        await insertNotifications(supabase, [
+          {
+            nim_penerima: trx.nim_peminjam,
+            id_transaksi: idTransaksi,
+            jenis: "transaksi_dibatalkan",
+            isi: `Pengajuan untuk "${barang.nama_barang}" dibatalkan otomatis karena melewati batas waktu respons pemilik (24 jam).`,
+            waktu_kirim: nowIso,
+            sudah_dibaca: false,
+          },
+          {
+            nim_penerima: barang.nim_pemilik,
+            id_transaksi: idTransaksi,
+            jenis: "transaksi_dibatalkan",
+            isi: `Pengajuan untuk "${barang.nama_barang}" dibatalkan otomatis karena melewati batas waktu 24 jam.`,
+            waktu_kirim: nowIso,
+            sudah_dibaca: false,
+          },
+        ]);
+
         return NextResponse.json(
           { ok: false, message: "Pengajuan sudah kedaluwarsa melewati batas 24 jam." },
           { status: 409 }
@@ -285,6 +346,25 @@ export async function PATCH(
         .eq("status", "Menunggu Konfirmasi")
         .neq("id_transaksi", idTransaksi);
 
+      const notifBatch: NotifPayload[] = [
+        {
+          nim_penerima: trx.nim_peminjam,
+          id_transaksi: idTransaksi,
+          jenis: "pengajuan_disetujui",
+          isi: `Pengajuan peminjaman "${barang.nama_barang}" telah disetujui pemilik.`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+        {
+          nim_penerima: barang.nim_pemilik,
+          id_transaksi: idTransaksi,
+          jenis: "pengajuan_disetujui",
+          isi: `Anda menyetujui pengajuan peminjaman "${barang.nama_barang}". Status barang kini Dipesan.`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+      ];
+
       if (otherPending && otherPending.length > 0) {
         const autoRejectReason = "Barang telah disetujui untuk peminjam lain.";
         await supabase
@@ -298,26 +378,19 @@ export async function PATCH(
             otherPending.map((o) => o.id_transaksi)
           );
 
-        await supabase.from("notifikasi").insert(
-          otherPending.map((o) => ({
+        for (const o of otherPending) {
+          notifBatch.push({
             nim_penerima: o.nim_peminjam,
             id_transaksi: o.id_transaksi,
             jenis: "pengajuan_ditolak",
             isi: `Pengajuan untuk "${barang.nama_barang}" ditolak karena barang sudah disetujui untuk peminjam lain.`,
             waktu_kirim: nowIso,
             sudah_dibaca: false,
-          }))
-        );
+          });
+        }
       }
 
-      await supabase.from("notifikasi").insert({
-        nim_penerima: trx.nim_peminjam,
-        id_transaksi: idTransaksi,
-        jenis: "pengajuan_disetujui",
-        isi: `Pengajuan peminjaman "${barang.nama_barang}" telah disetujui pemilik.`,
-        waktu_kirim: nowIso,
-        sudah_dibaca: false,
-      });
+      await insertNotifications(supabase, notifBatch);
 
       return NextResponse.json({
         ok: true,
@@ -360,14 +433,24 @@ export async function PATCH(
         })
         .eq("id_transaksi", idTransaksi);
 
-      await supabase.from("notifikasi").insert({
-        nim_penerima: trx.nim_peminjam,
-        id_transaksi: idTransaksi,
-        jenis: "pengajuan_ditolak",
-        isi: `Pengajuan peminjaman "${barang.nama_barang}" ditolak: ${alasan}`,
-        waktu_kirim: nowIso,
-        sudah_dibaca: false,
-      });
+      await insertNotifications(supabase, [
+        {
+          nim_penerima: trx.nim_peminjam,
+          id_transaksi: idTransaksi,
+          jenis: "pengajuan_ditolak",
+          isi: `Pengajuan peminjaman "${barang.nama_barang}" ditolak: ${alasan}`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+        {
+          nim_penerima: barang.nim_pemilik,
+          id_transaksi: idTransaksi,
+          jenis: "pengajuan_ditolak",
+          isi: `Anda menolak pengajuan peminjaman "${barang.nama_barang}": ${alasan}`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+      ]);
 
       return NextResponse.json({
         ok: true,
@@ -418,14 +501,24 @@ export async function PATCH(
       }
 
       const recipientNim = isPeminjam ? barang.nim_pemilik : trx.nim_peminjam;
-      await supabase.from("notifikasi").insert({
-        nim_penerima: recipientNim,
-        id_transaksi: idTransaksi,
-        jenis: "transaksi_dibatalkan",
-        isi: `Transaksi untuk "${barang.nama_barang}" dibatalkan oleh ${user.nama_lengkap}: ${alasan}`,
-        waktu_kirim: nowIso,
-        sudah_dibaca: false,
-      });
+      await insertNotifications(supabase, [
+        {
+          nim_penerima: recipientNim,
+          id_transaksi: idTransaksi,
+          jenis: "transaksi_dibatalkan",
+          isi: `Transaksi untuk "${barang.nama_barang}" dibatalkan oleh ${user.nama_lengkap}: ${alasan}`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+        {
+          nim_penerima: user.nim,
+          id_transaksi: idTransaksi,
+          jenis: "transaksi_dibatalkan",
+          isi: `Anda membatalkan transaksi untuk "${barang.nama_barang}": ${alasan}`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+      ]);
 
       return NextResponse.json({
         ok: true,
@@ -461,14 +554,24 @@ export async function PATCH(
         .update({ status: "Sedang Dipinjam" })
         .eq("id_barang", barang.id_barang);
 
-      await supabase.from("notifikasi").insert({
-        nim_penerima: trx.nim_peminjam,
-        id_transaksi: idTransaksi,
-        jenis: "serah_terima",
-        isi: `Serah terima "${barang.nama_barang}" telah dikonfirmasi. Status kini Sedang Dipinjam.`,
-        waktu_kirim: nowIso,
-        sudah_dibaca: false,
-      });
+      await insertNotifications(supabase, [
+        {
+          nim_penerima: trx.nim_peminjam,
+          id_transaksi: idTransaksi,
+          jenis: "serah_terima",
+          isi: `Serah terima "${barang.nama_barang}" telah dikonfirmasi. Status kini Sedang Dipinjam.`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+        {
+          nim_penerima: barang.nim_pemilik,
+          id_transaksi: idTransaksi,
+          jenis: "serah_terima",
+          isi: `Anda mengonfirmasi serah terima "${barang.nama_barang}". Status barang kini Sedang Dipinjam.`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+      ]);
 
       return NextResponse.json({
         ok: true,
@@ -510,14 +613,24 @@ export async function PATCH(
         .update({ status: "Tersedia" })
         .eq("id_barang", barang.id_barang);
 
-      await supabase.from("notifikasi").insert({
-        nim_penerima: trx.nim_peminjam,
-        id_transaksi: idTransaksi,
-        jenis: "transaksi_selesai",
-        isi: `Pengembalian "${barang.nama_barang}" telah dikonfirmasi. Silakan berikan ulasan untuk pemilik.`,
-        waktu_kirim: nowIso,
-        sudah_dibaca: false,
-      });
+      await insertNotifications(supabase, [
+        {
+          nim_penerima: trx.nim_peminjam,
+          id_transaksi: idTransaksi,
+          jenis: "transaksi_selesai",
+          isi: `Pengembalian "${barang.nama_barang}" telah dikonfirmasi. Silakan berikan ulasan untuk pemilik.`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+        {
+          nim_penerima: barang.nim_pemilik,
+          id_transaksi: idTransaksi,
+          jenis: "transaksi_selesai",
+          isi: `Pengembalian "${barang.nama_barang}" selesai dikonfirmasi. Barang kembali Tersedia.`,
+          waktu_kirim: nowIso,
+          sudah_dibaca: false,
+        },
+      ]);
 
       return NextResponse.json({
         ok: true,

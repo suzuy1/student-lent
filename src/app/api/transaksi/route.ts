@@ -304,15 +304,29 @@ export async function POST(request: Request) {
       );
     }
 
-    // Kirim notifikasi pengajuan baru ke pemilik barang
-    await supabase.from("notifikasi").insert({
-      nim_penerima: barang.nim_pemilik,
-      id_transaksi: insertedTrx.id_transaksi,
-      jenis: "pengajuan_baru",
-      isi: `${user.nama_lengkap} mengajukan peminjaman untuk "${barang.nama_barang}".`,
-      waktu_kirim: now.toISOString(),
-      sudah_dibaca: false,
-    });
+    // Kirim notifikasi pengajuan baru ke pemilik barang dan konfirmasi ke peminjam
+    const { error: notifError } = await supabase.from("notifikasi").insert([
+      {
+        nim_penerima: barang.nim_pemilik,
+        id_transaksi: insertedTrx.id_transaksi,
+        jenis: "pengajuan_baru",
+        isi: `${user.nama_lengkap} mengajukan peminjaman untuk "${barang.nama_barang}".`,
+        waktu_kirim: now.toISOString(),
+        sudah_dibaca: false,
+      },
+      {
+        nim_penerima: user.nim,
+        id_transaksi: insertedTrx.id_transaksi,
+        jenis: "pengajuan_baru",
+        isi: `Pengajuan peminjaman untuk "${barang.nama_barang}" berhasil dikirim. Menunggu konfirmasi pemilik.`,
+        waktu_kirim: now.toISOString(),
+        sudah_dibaca: false,
+      },
+    ]);
+
+    if (notifError) {
+      console.error("[notifikasi] gagal insert pengajuan_baru:", notifError);
+    }
 
     return NextResponse.json(
       {

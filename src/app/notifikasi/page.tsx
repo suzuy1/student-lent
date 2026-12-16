@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
   CheckCheck,
   CheckCircle2,
   Clock,
+  Inbox,
   PackageCheck,
+  RotateCcw,
   Star,
   XCircle,
 } from "lucide-react";
@@ -36,6 +38,8 @@ function formatDateTimeId(isoStr: string): string {
 
 function NotifIcon({ jenis }: { jenis: string }) {
   switch (jenis) {
+    case "pengajuan_baru":
+      return <Inbox className="h-5 w-5 text-[var(--primary)]" />;
     case "pengajuan_disetujui":
       return <CheckCircle2 className="h-5 w-5 text-[var(--primary)]" />;
     case "pengajuan_ditolak":
@@ -45,9 +49,11 @@ function NotifIcon({ jenis }: { jenis: string }) {
     case "serah_terima":
     case "transaksi_selesai":
       return <PackageCheck className="h-5 w-5 text-[var(--primary)]" />;
+    case "pengembalian_barang":
+    case "pengingat_pengembalian":
+      return <RotateCcw className="h-5 w-5 text-[#8A5A00]" />;
     case "ulasan_baru":
       return <Star className="h-5 w-5 text-[#F5A623]" />;
-    case "pengingat_pengembalian":
     default:
       return <Clock className="h-5 w-5 text-[#8A5A00]" />;
   }
@@ -55,33 +61,75 @@ function NotifIcon({ jenis }: { jenis: string }) {
 
 export default function NotifikasiPage() {
   const router = useRouter();
+  const isFetchingRef = useRef(false);
+
   const [viewer, setViewer] = useState<SessionUser | null>(null);
   const [notifications, setNotifications] = useState<NotifikasiItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isMarkingAll, setIsMarkingAll] = useState(false);
 
-  const loadNotifications = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch("/api/notifikasi", { cache: "no-store" });
-      if (res.status === 401) {
-        router.replace("/login");
-        return;
-      }
-      const json = await res.json();
-      if (res.ok && json.ok) {
-        setViewer(json.viewer);
-        setNotifications(json.notifications ?? []);
-        setUnreadCount(json.unreadNotifications ?? 0);
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [router]);
+  const loadNotifications = useCallback(
+    async (silent = false) => {
+      if (isFetchingRef.current) return;
+      isFetchingRef.current = true;
+      if (!silent) setIsLoading(true);
 
+      try {
+        const res = await fetch("/api/notifikasi", { cache: "no-store" });
+        if (res.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        const json = await res.json();
+        if (res.ok && json.ok) {
+          setViewer(json.viewer);
+          setNotifications(json.notifications ?? []);
+          setUnreadCount(json.unreadNotifications ?? 0);
+
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new Event("student-lend:refresh-badges"));
+          }
+        }
+      } finally {
+        isFetchingRef.current = false;
+        if (!silent) setIsLoading(false);
+      }
+    },
+    [router]
+  );
+
+  // Muat awal
   useEffect(() => {
-    loadNotifications();
+    loadNotifications(false);
+  }, [loadNotifications]);
+
+  // Sinkronisasi realtime otomatis setiap 3 detik saat tab aktif
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        loadNotifications(true);
+      }
+    }, 3000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        loadNotifications(true);
+      }
+    };
+
+    const handleFocus = () => {
+      loadNotifications(true);
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleFocus);
+    };
   }, [loadNotifications]);
 
   async function handleMarkAllRead() {
@@ -96,6 +144,9 @@ export default function NotifikasiPage() {
       if (res.ok) {
         setNotifications((prev) => prev.map((n) => ({ ...n, sudah_dibaca: true })));
         setUnreadCount(0);
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("student-lend:refresh-badges"));
+        }
       }
     } finally {
       setIsMarkingAll(false);
@@ -115,6 +166,9 @@ export default function NotifikasiPage() {
         )
       );
       setUnreadCount((prev) => Math.max(0, prev - 1));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("student-lend:refresh-badges"));
+      }
     }
 
     if (item.id_transaksi) {
