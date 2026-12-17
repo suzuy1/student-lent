@@ -315,6 +315,27 @@ function PesanContent() {
   const activeThread = threads.find((t) => t.key === activeKey) ?? null;
   const isMobileRoomOpen = Boolean(mobileShowRoom && activeThread);
 
+  // Kunci scroll layar belakang (html & body) saat ruang obrolan terbuka di mobile
+  useEffect(() => {
+    if (!isMobileRoomOpen) return;
+
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    body.style.overscrollBehavior = "none";
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+    };
+  }, [isMobileRoomOpen]);
+
   function handleSelectThread(thread: ChatThread) {
     setSendError(null);
     setMobileShowRoom(true);
@@ -517,18 +538,18 @@ function PesanContent() {
           </div>
         </aside>
 
-        {/* Panel Kanan: Ruang Obrolan Aktif (Full-Screen di Mobile 402x874px) */}
+        {/* Panel Kanan: Ruang Obrolan Aktif (Full-Screen di Mobile di atas navbar) */}
         <section
           className={`${
             isMobileRoomOpen
-              ? "fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--surface)] lg:static lg:z-auto lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1"
+              ? "fixed inset-0 z-[60] flex h-[100dvh] w-full flex-col overflow-hidden overscroll-none bg-[var(--surface)] lg:static lg:z-auto lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1"
               : "hidden lg:flex lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col"
           }`}
         >
           {activeThread ? (
             <>
               {/* Header 2 Tingkat (Terkunci di Atas + Safe Area iOS) */}
-              <div className="shrink-0 border-b border-[var(--border)] bg-white pt-[env(safe-area-inset-top)]">
+              <div className="shrink-0 touch-none border-b border-[var(--border)] bg-white pt-[env(safe-area-inset-top)]">
                 {/* Tingkat 1: Profil Lawan Bicara */}
                 <div className="flex items-center gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
                   <button
@@ -583,7 +604,7 @@ function PesanContent() {
               </div>
 
               {/* Wrapper Relatif untuk Area Pesan + Tombol Scroll ke Bawah */}
-              <div className="relative min-h-0 flex-1">
+              <div className="relative min-h-0 flex-1 overflow-hidden">
                 {/* Area Gelembung Pesan (Scroll Mandiri di Dalam Sini) */}
                 <div
                   ref={messagesContainerRef}
@@ -593,7 +614,7 @@ function PesanContent() {
                       "radial-gradient(color-mix(in srgb, var(--border) 65%, transparent) 1px, transparent 1px)",
                     backgroundSize: "18px 18px",
                   }}
-                  className="h-full overflow-y-auto overscroll-contain bg-[var(--bg)]/55 px-3 py-3 sm:px-6 sm:py-4 lg:px-10"
+                  className="h-full overflow-y-auto overscroll-none bg-[var(--bg)]/55 px-3 py-3 sm:px-6 sm:py-4 lg:px-10"
                 >
                   <div className="mx-auto flex min-h-full max-w-4xl flex-col justify-end space-y-2 sm:space-y-2.5">
                     {messages.length === 0 ? (
@@ -672,7 +693,7 @@ function PesanContent() {
               </div>
 
               {/* Form Kirim Pesan (Terkunci di Bawah + Safe Area Home Bar iPhone) */}
-              <div className="shrink-0 border-t border-[var(--border)] bg-white px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3 lg:px-10">
+              <div className="shrink-0 touch-none border-t border-[var(--border)] bg-white px-3 pt-2 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3 lg:px-10">
                 <div className="mx-auto max-w-4xl">
                   {sendError && (
                     <p className="mb-1.5 text-xs font-medium text-[var(--danger)]">
