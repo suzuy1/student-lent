@@ -235,11 +235,16 @@ function DetailTransaksiContent({
   function handleReasonSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!reasonDialogMode) return;
-    if (!reasonText.trim()) {
+    const trimmed = reasonText.trim();
+    if (!trimmed) {
       setReasonError(APP_CONFIG.messages.transaction.alasanRequired);
       return;
     }
-    executeAction(reasonDialogMode, reasonText.trim());
+    if (trimmed.length < APP_CONFIG.transaction.alasanMinLength) {
+      setReasonError(APP_CONFIG.messages.transaction.alasanMinLength);
+      return;
+    }
+    executeAction(reasonDialogMode, trimmed);
   }
 
   async function handleReviewSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -717,43 +722,64 @@ function DetailTransaksiContent({
               {reasonDialogMode === "reject" ? "Tolak Pengajuan" : "Batalkan Transaksi"}
             </h2>
             <p className="mt-1 text-xs text-[var(--text-2)]">
-              Tuliskan alasan singkat agar pihak lain mengetahui alasannya.
+              {reasonDialogMode === "reject"
+                ? "Alasan penolakan akan dikirim kepada Peminjam."
+                : "Alasan pembatalan akan dikirim kepada pihak lain."}
             </p>
 
-            <textarea
-              rows={3}
-              maxLength={APP_CONFIG.transaction.alasanMaxLength}
-              value={reasonText}
-              onChange={(e) => {
-                setReasonText(e.target.value);
-                if (reasonError) setReasonError(null);
-              }}
-              placeholder="Contoh: Barang sedang dipakai untuk kegiatan lab pada tanggal tersebut."
-              className="mt-4 w-full resize-none rounded-xl border border-[var(--border)] bg-white p-3 text-sm text-[var(--text)] outline-none focus:border-[var(--primary)]"
-            />
-
-            {reasonError && (
-              <p className="mt-1.5 text-xs font-medium text-[var(--danger)]">{reasonError}</p>
-            )}
+            <div className="mt-4">
+              <label
+                htmlFor="reason-textarea"
+                className="mb-1.5 block text-xs font-semibold text-[var(--text)]"
+              >
+                {reasonDialogMode === "reject" ? "Alasan Penolakan" : "Alasan Pembatalan"}
+              </label>
+              <textarea
+                id="reason-textarea"
+                rows={3}
+                maxLength={APP_CONFIG.transaction.alasanMaxLength}
+                value={reasonText}
+                onChange={(e) => {
+                  setReasonText(e.target.value);
+                  if (reasonError) setReasonError(null);
+                }}
+                placeholder={
+                  reasonDialogMode === "reject"
+                    ? `Tulis alasan penolakan (${APP_CONFIG.transaction.alasanMinLength}–${APP_CONFIG.transaction.alasanMaxLength} karakter)`
+                    : `Tulis alasan pembatalan (${APP_CONFIG.transaction.alasanMinLength}–${APP_CONFIG.transaction.alasanMaxLength} karakter)`
+                }
+                className="w-full resize-none rounded-xl border border-[var(--border)] bg-white p-3 text-sm text-[var(--text)] outline-none transition placeholder:text-[var(--text-2)]/70 focus:border-[var(--primary)]"
+              />
+              <div className="mt-1 flex items-center justify-between gap-2">
+                {reasonError ? (
+                  <p className="text-xs font-medium text-[var(--danger)]">{reasonError}</p>
+                ) : (
+                  <span />
+                )}
+                <span className="text-[11px] text-[var(--text-2)]">
+                  {reasonText.length}/{APP_CONFIG.transaction.alasanMaxLength}
+                </span>
+              </div>
+            </div>
 
             <div className="mt-5 flex items-center gap-3">
               <button
                 type="button"
                 disabled={isProcessing}
                 onClick={() => setReasonDialogMode(null)}
-                className="flex-1 rounded-xl border border-[var(--border)] bg-white py-2.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--bg)]"
+                className="flex-1 rounded-xl border border-[var(--primary)] bg-white py-2.5 text-sm font-semibold text-[var(--primary)] transition hover:bg-[var(--secondary)]/40"
               >
-                Batal
+                Kembali
               </button>
               <button
                 type="submit"
                 disabled={isProcessing}
-                className="flex-1 rounded-xl bg-[var(--danger)] py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-65"
+                className="flex-1 rounded-xl bg-[var(--danger)] py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-65"
               >
                 {isProcessing
                   ? "Menyimpan..."
                   : reasonDialogMode === "reject"
-                    ? "Tolak Pengajuan"
+                    ? "Tolak"
                     : "Batalkan"}
               </button>
             </div>

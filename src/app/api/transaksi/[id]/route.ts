@@ -418,6 +418,12 @@ export async function PATCH(
           { status: 400 }
         );
       }
+      if (alasan.length < transaction.alasanMinLength) {
+        return NextResponse.json(
+          { ok: false, message: messages.transaction.alasanMinLength },
+          { status: 400 }
+        );
+      }
       if (alasan.length > transaction.alasanMaxLength) {
         return NextResponse.json(
           { ok: false, message: `Alasan maksimal ${transaction.alasanMaxLength} karakter.` },

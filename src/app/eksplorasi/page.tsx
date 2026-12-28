@@ -87,6 +87,13 @@ function EksplorasiContent() {
   const [sortBy, setSortBy] = useState(initialSort);
   const [page, setPage] = useState(initialPage);
 
+  // State modal filter
+  const [showFilterModal, setShowFilterModal] = useState(false);
+  const [draftKategori, setDraftKategori] = useState(initialKategori);
+  const [draftJenis, setDraftJenis] = useState(initialJenis);
+  const [draftStatus, setDraftStatus] = useState(initialStatus);
+  const [draftSort, setDraftSort] = useState(initialSort);
+
   const [items, setItems] = useState<CatalogBarangItem[]>([]);
   const [selectedItem, setSelectedItem] = useState<CatalogBarangItem | null>(null);
   const [pagination, setPagination] = useState<PaginationMeta>({
@@ -160,15 +167,18 @@ function EksplorasiContent() {
     };
   }, [appliedQ, kategori, jenisPinjam, statusFilter, sortBy, page, router]);
 
-  // Tutup pop-up dengan tombol Escape & kunci scroll background saat pop-up terbuka
+  // Tutup pop-up barang / modal filter dengan tombol Escape
   useEffect(() => {
-    if (!selectedItem) return;
+    if (!selectedItem && !showFilterModal) return;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedItem(null);
+      if (e.key === "Escape") {
+        if (showFilterModal) setShowFilterModal(false);
+        else setSelectedItem(null);
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -176,7 +186,7 @@ function EksplorasiContent() {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [selectedItem]);
+  }, [selectedItem, showFilterModal]);
 
   function applyFilters(overrides: {
     q?: string;
@@ -210,6 +220,32 @@ function EksplorasiContent() {
     });
   }
 
+  function openFilterModal() {
+    setDraftKategori(kategori);
+    setDraftJenis(jenisPinjam);
+    setDraftStatus(statusFilter);
+    setDraftSort(sortBy);
+    setShowFilterModal(true);
+  }
+
+  function handleApplyFilterModal() {
+    applyFilters({
+      kategori: draftKategori,
+      jenis: draftJenis,
+      status: draftStatus,
+      sort: draftSort,
+      page: 1,
+    });
+    setShowFilterModal(false);
+  }
+
+  function handleResetDraft() {
+    setDraftKategori("");
+    setDraftJenis("");
+    setDraftStatus("Tersedia");
+    setDraftSort("terbaru");
+  }
+
   function handleResetAll() {
     setSearchInput("");
     applyFilters({
@@ -222,11 +258,13 @@ function EksplorasiContent() {
     });
   }
 
-  const hasActiveFilter =
-    Boolean(appliedQ) ||
-    Boolean(kategori) ||
-    Boolean(jenisPinjam) ||
-    statusFilter !== "Tersedia";
+  const activeFilterCount =
+    (kategori ? 1 : 0) +
+    (jenisPinjam ? 1 : 0) +
+    (statusFilter !== "Tersedia" ? 1 : 0) +
+    (sortBy !== "terbaru" ? 1 : 0);
+
+  const hasActiveFilter = Boolean(appliedQ) || activeFilterCount > 0;
 
   if (!viewer && isLoading) {
     return <div className="min-h-[100dvh] bg-[var(--bg)]" />;
@@ -245,181 +283,76 @@ function EksplorasiContent() {
       onSearchSubmit={(q) => applyFilters({ q, page: 1 })}
     >
       <div className="animate-page-enter">
-        {/* Header Halaman & Kolom Pencarian */}
-        <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm lg:p-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <h1 className="text-xl font-bold text-[var(--text)] lg:text-2xl">
-                Eksplorasi Barang
-              </h1>
-              <p className="mt-0.5 text-xs text-[var(--text-2)]">
-                Cari dan saring barang yang tersedia untuk dipinjam di kampus.
-              </p>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                applyFilters({ q: searchInput.trim(), page: 1 });
-              }}
-              className="flex w-full items-center gap-2 lg:max-w-md"
-            >
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-2)]" />
-                <input
-                  type="text"
-                  maxLength={catalog.searchMaxLength}
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Cari nama atau deskripsi barang..."
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 py-2.5 pr-9 pl-9 text-sm text-[var(--text)] outline-none transition focus:border-[var(--primary)] focus:bg-white"
-                />
-                {searchInput && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchInput("");
-                      if (appliedQ) applyFilters({ q: "", page: 1 });
-                    }}
-                    aria-label="Hapus kata kunci"
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[var(--text-2)] hover:text-[var(--text)]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
+        {/* Baris Pencarian & Tombol Filter (Sesuai Mockup W2.02) */}
+        <section className="flex items-center gap-2.5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              applyFilters({ q: searchInput.trim(), page: 1 });
+            }}
+            className="relative flex-1"
+          >
+            <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[var(--text-2)]" />
+            <input
+              type="text"
+              maxLength={catalog.searchMaxLength}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Cari nama atau deskripsi barang..."
+              className="w-full rounded-xl border border-[var(--border)] bg-white py-3 pr-10 pl-11 text-sm text-[var(--text)] outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/15"
+            />
+            {searchInput && (
               <button
-                type="submit"
-                className="rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+                type="button"
+                onClick={() => {
+                  setSearchInput("");
+                  if (appliedQ) applyFilters({ q: "", page: 1 });
+                }}
+                aria-label="Hapus kata kunci"
+                className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-[var(--text-2)] hover:text-[var(--text)]"
               >
-                Cari
+                <X className="h-4 w-4" />
               </button>
-            </form>
-          </div>
+            )}
+          </form>
 
-          {/* Pil Kategori */}
-          <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => applyFilters({ kategori: "", page: 1 })}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                kategori === ""
-                  ? "bg-[var(--primary)] text-white"
-                  : "border border-[var(--border)] bg-white text-[var(--text-2)] hover:text-[var(--text)]"
-              }`}
-            >
-              Semua Kategori
-            </button>
-
-            {catalog.categories.map((cat) => {
-              const active = kategori === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => applyFilters({ kategori: active ? "" : cat, page: 1 })}
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                    active
-                      ? "bg-[var(--primary)] text-white"
-                      : "border border-[var(--border)] bg-white text-[var(--text-2)] hover:text-[var(--text)]"
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Bar Filter Jenis Pinjam, Status & Urutan */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-2)]">
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Filter:
+          <button
+            type="button"
+            onClick={openFilterModal}
+            className="inline-flex h-[46px] shrink-0 items-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--primary-hover)]"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            <span>Filter</span>
+            {activeFilterCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px] font-bold text-[var(--primary)]">
+                {activeFilterCount}
               </span>
-
-              {/* Jenis Pinjam */}
-              <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg)] p-0.5 text-xs">
-                {[
-                  { label: "Semua", value: "" },
-                  { label: "Gratis", value: "Gratis" },
-                  { label: "Sewa", value: "Sewa" },
-                ].map((opt) => (
-                  <button
-                    key={opt.label}
-                    type="button"
-                    onClick={() => applyFilters({ jenis: opt.value, page: 1 })}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition ${
-                      jenisPinjam === opt.value
-                        ? "bg-white text-[var(--primary)] shadow-2xs"
-                        : "text-[var(--text-2)] hover:text-[var(--text)]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Status Ketersediaan */}
-              <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--bg)] p-0.5 text-xs">
-                {[
-                  { label: "Tersedia", value: "Tersedia" },
-                  { label: "Semua Status", value: "Semua" },
-                ].map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => applyFilters({ status: opt.value, page: 1 })}
-                    className={`rounded-lg px-2.5 py-1 font-semibold transition ${
-                      statusFilter === opt.value
-                        ? "bg-white text-[var(--primary)] shadow-2xs"
-                        : "text-[var(--text-2)] hover:text-[var(--text)]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              {hasActiveFilter && (
-                <button
-                  type="button"
-                  onClick={handleResetAll}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text-2)] hover:border-[var(--primary)] hover:text-[var(--primary)]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Reset
-                </button>
-              )}
-
-              <select
-                aria-label="Urutkan barang"
-                value={sortBy}
-                onChange={(e) => applyFilters({ sort: e.target.value, page: 1 })}
-                className="rounded-xl border border-[var(--border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--text)] outline-none focus:border-[var(--primary)]"
-              >
-                <option value="terbaru">Urutkan: Terbaru</option>
-                <option value="terlama">Urutkan: Terlama</option>
-                <option value="nama_asc">Urutkan: Nama A–Z</option>
-              </select>
-            </div>
-          </div>
+            )}
+          </button>
         </section>
 
         {/* Hasil Katalog */}
-        <section className="mt-6">
+        <section className="mt-4">
           <div className="mb-3.5 flex items-center justify-between">
-            <p className="text-xs font-semibold text-[var(--text-2)]">
+            <p className="text-xs font-medium text-[var(--text-2)]">
               Menampilkan{" "}
-              <span className="font-bold text-[var(--text)]">{pagination.totalItems}</span>{" "}
-              barang
+              <span className="font-semibold text-[var(--text)]">{pagination.totalItems}</span>{" "}
+              barang{statusFilter === "Tersedia" ? " tersedia" : ""}
             </p>
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={handleResetAll}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)] hover:underline"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset
+              </button>
+            )}
           </div>
 
           {isLoading ? (
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <div
                   key={n}
@@ -453,15 +386,15 @@ function EksplorasiContent() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {items.map((item) => (
                   <button
                     key={item.id_barang}
                     type="button"
                     onClick={() => setSelectedItem(item)}
-                    className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-left transition hover:border-[var(--primary)]/50 hover:shadow-sm"
+                    className="group overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition hover:border-[var(--primary)]/50 hover:shadow-sm"
                   >
-                    <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--secondary)]/50">
+                    <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-[var(--secondary)]/60">
                       <img
                         src={item.foto}
                         alt={item.nama_barang}
@@ -469,31 +402,21 @@ function EksplorasiContent() {
                       />
                     </div>
 
-                    <div className="p-3.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="mt-3">
+                      <h2 className="line-clamp-1 text-sm font-bold text-[var(--text)]">
+                        {item.nama_barang}
+                      </h2>
+
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
                         <StatusPill status={item.status} />
                         <span className="text-[11px] font-medium text-[var(--text-2)]">
                           {item.kategori}
                         </span>
                       </div>
 
-                      <h2 className="mt-2 line-clamp-1 text-sm font-bold text-[var(--text)]">
-                        {item.nama_barang}
-                      </h2>
-
-                      <p className="mt-1 flex items-center gap-1 text-[11px] text-[var(--text-2)]">
-                        <MapPin className="h-3 w-3 shrink-0" />
-                        <span className="truncate">{item.titik_temu}</span>
+                      <p className="mt-2.5 text-sm font-bold text-[var(--primary)]">
+                        {item.jenis_pinjam === "Gratis" ? "Gratis" : item.biaya_sewa}
                       </p>
-
-                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--border)]/70 pt-2.5">
-                        <span className="text-xs font-bold text-[var(--primary)]">
-                          {item.jenis_pinjam === "Gratis" ? "Gratis" : item.biaya_sewa}
-                        </span>
-                        <span className="truncate text-[11px] text-[var(--text-2)]">
-                          {item.pemilik_nama}
-                        </span>
-                      </div>
                     </div>
                   </button>
                 ))}
@@ -533,7 +456,160 @@ function EksplorasiContent() {
         </section>
       </div>
 
-      {/* Pop-up Pratinjau Cepat Barang (di luar animate-page-enter agar fixed mengacu ke viewport) */}
+      {/* Modal Filter */}
+      {showFilterModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="filter-modal-title"
+          onClick={() => setShowFilterModal(false)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl sm:max-w-md sm:rounded-3xl sm:p-6"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3.5">
+              <h2 id="filter-modal-title" className="text-base font-bold text-[var(--text)]">
+                Filter Pencarian
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowFilterModal(false)}
+                aria-label="Tutup filter"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-2)] hover:bg-[var(--bg)] hover:text-[var(--text)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-5">
+              {/* Kategori */}
+              <div>
+                <p className="mb-2 text-xs font-bold text-[var(--text)]">Kategori</p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDraftKategori("")}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                      draftKategori === ""
+                        ? "bg-[var(--primary)] text-white"
+                        : "border border-[var(--border)] bg-white text-[var(--text-2)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    Semua Kategori
+                  </button>
+                  {catalog.categories.map((cat) => {
+                    const active = draftKategori === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setDraftKategori(active ? "" : cat)}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? "bg-[var(--primary)] text-white"
+                            : "border border-[var(--border)] bg-white text-[var(--text-2)] hover:text-[var(--text)]"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Jenis Peminjaman */}
+              <div>
+                <p className="mb-2 text-xs font-bold text-[var(--text)]">Jenis Peminjaman</p>
+                <div className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--bg)] p-1 text-xs">
+                  {[
+                    { label: "Semua", value: "" },
+                    { label: "Gratis", value: "Gratis" },
+                    { label: "Sewa", value: "Sewa" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      onClick={() => setDraftJenis(opt.value)}
+                      className={`rounded-lg py-2 font-semibold transition ${
+                        draftJenis === opt.value
+                          ? "bg-white text-[var(--primary)] shadow-2xs"
+                          : "text-[var(--text-2)] hover:text-[var(--text)]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Status Ketersediaan */}
+              <div>
+                <p className="mb-2 text-xs font-bold text-[var(--text)]">Status Ketersediaan</p>
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-[var(--bg)] p-1 text-xs">
+                  {[
+                    { label: "Tersedia", value: "Tersedia" },
+                    { label: "Semua Status", value: "Semua" },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setDraftStatus(opt.value)}
+                      className={`rounded-lg py-2 font-semibold transition ${
+                        draftStatus === opt.value
+                          ? "bg-white text-[var(--primary)] shadow-2xs"
+                          : "text-[var(--text-2)] hover:text-[var(--text)]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Urutkan */}
+              <div>
+                <label
+                  htmlFor="filter-sort"
+                  className="mb-2 block text-xs font-bold text-[var(--text)]"
+                >
+                  Urutkan
+                </label>
+                <select
+                  id="filter-sort"
+                  value={draftSort}
+                  onChange={(e) => setDraftSort(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--border)] bg-white px-3.5 py-2.5 text-xs font-semibold text-[var(--text)] outline-none focus:border-[var(--primary)]"
+                >
+                  <option value="terbaru">Terbaru</option>
+                  <option value="terlama">Terlama</option>
+                  <option value="nama_asc">Nama A–Z</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center gap-3 border-t border-[var(--border)] pt-4">
+              <button
+                type="button"
+                onClick={handleResetDraft}
+                className="flex-1 rounded-xl border border-[var(--border)] bg-white py-2.5 text-xs font-semibold text-[var(--text)] transition hover:bg-[var(--bg)]"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={handleApplyFilterModal}
+                className="flex-1 rounded-xl bg-[var(--primary)] py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--primary-hover)]"
+              >
+                Terapkan Filter
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pop-up Pratinjau Cepat Barang */}
       {selectedItem && (
         <div
           role="dialog"
@@ -546,7 +622,6 @@ function EksplorasiContent() {
             onClick={(e) => e.stopPropagation()}
             className="relative max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-[var(--border)] bg-[var(--surface)] shadow-xl sm:max-w-lg sm:rounded-3xl"
           >
-            {/* Tombol Tutup */}
             <button
               type="button"
               onClick={() => setSelectedItem(null)}
@@ -556,7 +631,6 @@ function EksplorasiContent() {
               <X className="h-4 w-4" />
             </button>
 
-            {/* Foto Barang */}
             <div className="aspect-[16/10] w-full overflow-hidden bg-[var(--secondary)]/50">
               <img
                 src={selectedItem.foto}
@@ -565,7 +639,6 @@ function EksplorasiContent() {
               />
             </div>
 
-            {/* Detail Ringkas */}
             <div className="p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusPill status={selectedItem.status} />
@@ -588,7 +661,6 @@ function EksplorasiContent() {
                 </span>
               </div>
 
-              {/* Info Titik Temu & Pemilik */}
               <div className="mt-4 space-y-2.5 rounded-2xl border border-[var(--border)] bg-[var(--bg)]/60 p-3.5 text-xs">
                 <div className="flex items-start gap-2.5">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
@@ -616,7 +688,6 @@ function EksplorasiContent() {
                 </div>
               </div>
 
-              {/* Tombol Aksi */}
               <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
                 {!isOwnSelectedItem && selectedItem.status === "Tersedia" && (
                   <Link

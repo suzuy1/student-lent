@@ -3,13 +3,7 @@
 import { Suspense, use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  AlertCircle,
-  Calendar,
-  ChevronLeft,
-  Clock,
-  MapPin,
-} from "lucide-react";
+import { AlertCircle, ChevronLeft, Info } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import { APP_CONFIG } from "@/config/app.config";
 import type { SessionUser } from "@/lib/session";
@@ -192,8 +186,8 @@ function AjukanPinjamContent({
 
   return (
     <AppShell user={viewer}>
-      <div className="mx-auto max-w-2xl">
-        <div className="mb-4">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-3">
           <Link
             href={`/barang/${encodeURIComponent(id)}`}
             className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)] hover:underline"
@@ -203,61 +197,60 @@ function AjukanPinjamContent({
           </Link>
         </div>
 
-        <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm lg:p-8">
-          <h1 className="text-xl font-bold text-[var(--text)] lg:text-2xl">
-            Ajukan Peminjaman
-          </h1>
-          <p className="mt-1 text-xs text-[var(--text-2)]">
-            Tentukan jadwal peminjaman dan jelaskan keperluan Anda kepada pemilik barang.
-          </p>
+        <h1 className="mb-5 text-2xl font-bold text-[var(--text)]">Ajukan Pinjam</h1>
 
-          {/* Ringkasan Barang */}
-          <div className="mt-5 flex items-center gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--bg)]/60 p-3.5">
-            <img
-              src={barang.foto}
-              alt={barang.nama_barang}
-              className="h-16 w-16 shrink-0 rounded-xl object-cover bg-white"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-[var(--text)]">
-                {barang.nama_barang}
-              </p>
-              <p className="mt-0.5 text-xs text-[var(--text-2)]">
-                Pemilik: <strong className="text-[var(--text)]">{ownerName}</strong>
-              </p>
-              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs">
-                <span className="font-bold text-[var(--primary)]">
+        {/* 2 Kartu Terpisah Berdampingan (Sesuai Mockup W4.01) */}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Kartu Kiri: Ringkasan Barang */}
+          <aside className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm lg:col-span-4">
+            <div className="aspect-square w-full overflow-hidden rounded-2xl bg-[var(--secondary)]/60">
+              <img
+                src={barang.foto}
+                alt={barang.nama_barang}
+                className="h-full w-full object-cover"
+              />
+            </div>
+
+            <div className="mt-4">
+              <h2 className="text-sm font-bold text-[var(--text)]">{barang.nama_barang}</h2>
+
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-[var(--st-tersedia-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--st-tersedia-text)]">
+                  {barang.status}
+                </span>
+                <span className="rounded-full bg-[var(--secondary)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--primary)]">
                   {barang.jenis_pinjam === "Gratis" ? "Gratis" : barang.biaya_sewa}
                 </span>
-                <span className="inline-flex items-center gap-1 text-[var(--text-2)]">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {barang.titik_temu}
-                </span>
               </div>
-            </div>
-          </div>
 
-          {globalError && (
-            <div
-              role="alert"
-              className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#F5C2C2] bg-[var(--danger-bg)] px-3.5 py-3 text-xs font-medium text-[var(--danger)]"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{globalError}</span>
+              <p className="mt-2.5 text-xs text-[var(--text-2)]">
+                Pemilik: <span className="font-medium text-[var(--text)]">{ownerName}</span>
+              </p>
             </div>
-          )}
+          </aside>
 
-          <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* Tanggal Mulai */}
-              <div>
-                <label
-                  htmlFor="tanggal_mulai"
-                  className="mb-1.5 block text-sm font-semibold text-[var(--text)]"
-                >
-                  Tanggal Mulai Pinjam
-                </label>
-                <div className="relative">
+          {/* Kartu Kanan: Formulir Pengajuan */}
+          <section className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm lg:col-span-8 lg:p-6">
+            {globalError && (
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#F5C2C2] bg-[var(--danger-bg)] px-3.5 py-3 text-xs font-medium text-[var(--danger)]"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{globalError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* Tanggal Mulai */}
+                <div>
+                  <label
+                    htmlFor="tanggal_mulai"
+                    className="mb-1.5 block text-xs font-semibold text-[var(--text)]"
+                  >
+                    Tanggal Mulai
+                  </label>
                   <input
                     id="tanggal_mulai"
                     type="date"
@@ -275,23 +268,21 @@ function AjukanPinjamContent({
                     }}
                     className={inputClass(Boolean(fieldErrors.tanggal_mulai))}
                   />
+                  {fieldErrors.tanggal_mulai && (
+                    <p className="mt-1.5 text-xs font-medium text-[var(--danger)]">
+                      {fieldErrors.tanggal_mulai}
+                    </p>
+                  )}
                 </div>
-                {fieldErrors.tanggal_mulai && (
-                  <p className="mt-1.5 text-xs font-medium text-[var(--danger)]">
-                    {fieldErrors.tanggal_mulai}
-                  </p>
-                )}
-              </div>
 
-              {/* Tanggal Kembali */}
-              <div>
-                <label
-                  htmlFor="tanggal_kembali"
-                  className="mb-1.5 block text-sm font-semibold text-[var(--text)]"
-                >
-                  Tanggal Rencana Kembali
-                </label>
-                <div className="relative">
+                {/* Tanggal Kembali */}
+                <div>
+                  <label
+                    htmlFor="tanggal_kembali"
+                    className="mb-1.5 block text-xs font-semibold text-[var(--text)]"
+                  >
+                    Tanggal Kembali
+                  </label>
                   <input
                     id="tanggal_kembali"
                     type="date"
@@ -305,85 +296,76 @@ function AjukanPinjamContent({
                     }}
                     className={inputClass(Boolean(fieldErrors.tanggal_kembali))}
                   />
+                  {fieldErrors.tanggal_kembali && (
+                    <p className="mt-1.5 text-xs font-medium text-[var(--danger)]">
+                      {fieldErrors.tanggal_kembali}
+                    </p>
+                  )}
                 </div>
-                {fieldErrors.tanggal_kembali && (
-                  <p className="mt-1.5 text-xs font-medium text-[var(--danger)]">
-                    {fieldErrors.tanggal_kembali}
-                  </p>
-                )}
               </div>
-            </div>
 
-            {durationDays !== null && (
-              <div className="flex items-center justify-between rounded-xl bg-[var(--secondary)]/55 px-3.5 py-2.5 text-xs font-semibold text-[var(--primary)]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-4 w-4" />
-                  Estimasi durasi peminjaman
-                </span>
-                <span>{durationDays} hari (maks. 14 hari)</span>
+              {/* Catatan Keperluan */}
+              <div>
+                <label
+                  htmlFor="catatan_keperluan"
+                  className="mb-1.5 block text-xs font-semibold text-[var(--text)]"
+                >
+                  Catatan Keperluan
+                </label>
+                <textarea
+                  id="catatan_keperluan"
+                  rows={4}
+                  maxLength={transaction.catatanMaxLength}
+                  placeholder="Contoh: Untuk ujian Kalkulus minggu ini"
+                  value={catatanKeperluan}
+                  onChange={(e) => {
+                    setCatatanKeperluan(e.target.value);
+                    if (fieldErrors.catatan_keperluan) {
+                      setFieldErrors((prev) => ({ ...prev, catatan_keperluan: undefined }));
+                    }
+                  }}
+                  className={`${inputClass(Boolean(fieldErrors.catatan_keperluan))} resize-none`}
+                />
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  {fieldErrors.catatan_keperluan ? (
+                    <p className="text-xs font-medium text-[var(--danger)]">
+                      {fieldErrors.catatan_keperluan}
+                    </p>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="text-[11px] text-[var(--text-2)]">
+                    {catatanKeperluan.length}/{transaction.catatanMaxLength}
+                  </span>
+                </div>
               </div>
-            )}
 
-            {/* Catatan Keperluan */}
-            <div>
-              <label
-                htmlFor="catatan_keperluan"
-                className="mb-1.5 block text-sm font-semibold text-[var(--text)]"
-              >
-                Catatan Keperluan
-              </label>
-              <textarea
-                id="catatan_keperluan"
-                rows={4}
-                maxLength={transaction.catatanMaxLength}
-                placeholder="Contoh: Dipinjam untuk praktikum Fisika Dasar dan ujian tengah semester."
-                value={catatanKeperluan}
-                onChange={(e) => {
-                  setCatatanKeperluan(e.target.value);
-                  if (fieldErrors.catatan_keperluan) {
-                    setFieldErrors((prev) => ({ ...prev, catatan_keperluan: undefined }));
-                  }
-                }}
-                className={`${inputClass(Boolean(fieldErrors.catatan_keperluan))} resize-none`}
-              />
-              <div className="mt-1 flex items-center justify-between gap-2">
-                {fieldErrors.catatan_keperluan ? (
-                  <p className="text-xs font-medium text-[var(--danger)]">
-                    {fieldErrors.catatan_keperluan}
-                  </p>
-                ) : (
-                  <span />
-                )}
-                <span className="text-[11px] text-[var(--text-2)]">
-                  {catatanKeperluan.length}/{transaction.catatanMaxLength}
+              {/* Info Box Hijau */}
+              <div className="flex items-start gap-2 rounded-xl bg-[var(--secondary)]/70 px-3.5 py-2.5 text-xs font-medium text-[var(--primary)]">
+                <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  Pembayaran sewa, jam, dan lokasi Titik Temu disepakati langsung lewat Chat.
                 </span>
               </div>
-            </div>
 
-            <div className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 p-3 text-xs text-[var(--text-2)]">
-              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
-              <span>
-                Pemilik barang memiliki batas waktu <strong>24 jam</strong> untuk menyetujui
-                atau menolak pengajuan Anda.
-              </span>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <Link
-                href={`/barang/${encodeURIComponent(id)}`}
-                className="rounded-xl border border-[var(--border)] bg-white px-5 py-3 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--bg)]"
-              >
-                Batal
-              </Link>
-              <button
-                type="submit"
-                disabled={isSubmitting || !isAvailable}
-                className="flex-1 rounded-xl bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-65 sm:flex-none"
-              >
-                {isSubmitting ? "Mengirim..." : "Kirim Pengajuan Pinjam"}
-              </button>
-            </div>
-          </form>
+              {/* Tombol Aksi */}
+              <div className="flex items-center justify-end gap-3 pt-1">
+                <Link
+                  href={`/barang/${encodeURIComponent(id)}`}
+                  className="rounded-xl border border-[var(--border)] bg-white px-5 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--bg)]"
+                >
+                  Batal
+                </Link>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !isAvailable}
+                  className="rounded-xl bg-[var(--primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--primary-hover)] disabled:cursor-not-allowed disabled:opacity-65"
+                >
+                  {isSubmitting ? "Mengirim..." : "Ajukan Pinjam"}
+                </button>
+              </div>
+            </form>
+          </section>
         </div>
       </div>
     </AppShell>
