@@ -54,8 +54,9 @@ export const APP_CONFIG = {
     responseDeadlineHours: 24,
     maxBorrowDays: 14,
     catatanMinLength: 5,
-    catatanMaxLength: 300,
-    alasanMaxLength: 300,
+    catatanMaxLength: 200,
+    alasanMinLength: 5,
+    alasanMaxLength: 200,
   },
   messages: {
     auth: {
@@ -106,8 +107,9 @@ export const APP_CONFIG = {
       maxDurationExceeded: "Durasi peminjaman maksimal 14 hari",
       catatanRequired: "Catatan keperluan wajib diisi",
       catatanMinLength: "Catatan keperluan minimal 5 karakter",
-      catatanMaxLength: "Catatan keperluan maksimal 300 karakter",
+      catatanMaxLength: "Catatan keperluan maksimal 200 karakter",
       alasanRequired: "Alasan pembatalan atau penolakan wajib diisi",
+      alasanMinLength: "Alasan minimal 5 karakter",
       submitSuccess: "Pengajuan peminjaman berhasil dikirim",
       alreadyRequested: "Anda sudah memiliki pengajuan aktif untuk barang ini",
     },

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import { APP_CONFIG } from "@/config/app.config";
 
 function LogoMark() {
@@ -188,14 +188,15 @@ export function LoginForm({
             )}
 
             {/* Banner Error Global (misal: NIM atau kata sandi salah) */}
-           {globalError && (
-  <div
-    role="alert"
-    className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#F5C2C2] bg-[var(--danger-bg)] px-3.5 py-3 text-xs font-medium text-[var(--danger)]"
-  >
-    <span>{globalError}</span>
-  </div>
-)}
+            {globalError && (
+              <div
+                role="alert"
+                className="mt-5 flex items-center gap-2.5 rounded-xl border border-[#F5C2C2] bg-[var(--danger-bg)] px-3.5 py-3 text-xs font-medium text-[var(--danger)]"
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{globalError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
               {/* Input NIM */}
@@ -275,17 +276,7 @@ export function LoginForm({
                 )}
               </div>
 
-              {/* Tautan Lupa Kata Sandi */}
-              <div className="flex justify-end">
-                <Link
-                  href="/lupa-kata-sandi"
-                  className="text-xs font-semibold text-[var(--primary)] hover:underline"
-                >
-                  Lupa Kata Sandi?
-                </Link>
-              </div>
-
-              {/* Tombol Masuk */}
+               {/* Tombol Masuk */}
               <button
                 type="submit"
                 disabled={isSubmitting}
@@ -295,8 +286,18 @@ export function LoginForm({
               </button>
             </form>
 
+            {/* Tautan Lupa Kata Sandi */}
+            <div className="mt-4 flex justify-center">
+              <Link
+                href="/lupa-kata-sandi"
+                className="text-xs font-semibold text-[var(--primary)] hover:underline"
+              >
+                Lupa Kata Sandi?
+              </Link>
+            </div>
+
             {/* Tautan Daftar */}
-            <p className="mt-6 text-center text-sm text-[var(--text-2)]">
+            <p className="mt-4 text-center text-sm text-[var(--text-2)]">
               Belum punya akun?{" "}
               <Link
                 href="/daftar"

@@ -9,6 +9,12 @@ import { APP_CONFIG } from "@/config/app.config";
 import type { SessionUser } from "@/lib/session";
 import type { BarangFieldErrors } from "@/app/api/barang/route";
 
+function formatRibuan(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  if (!digits) return "";
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 export default function TambahBarangPage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -154,8 +160,8 @@ export default function TambahBarangPage() {
       payload.append("deskripsi_kondisi", deskripsiKondisi.trim());
       payload.append("titik_temu", titikTemu.trim());
       payload.append("jenis_pinjam", jenisPinjam);
-      if (jenisPinjam === "Sewa") {
-        payload.append("biaya_sewa", biayaSewa.trim());
+     if (jenisPinjam === "Sewa") {
+        payload.append("biaya_sewa", `Rp ${biayaSewa.trim()}`);
       }
 
       const res = await fetch("/api/barang", {
@@ -438,18 +444,24 @@ export default function TambahBarangPage() {
                   >
                     Biaya Sewa
                   </label>
-                  <input
-                    id="biaya_sewa"
-                    type="text"
-                    maxLength={catalog.biayaSewaMaxLength}
-                    placeholder="Contoh: Rp 10.000/hari"
-                    value={biayaSewa}
-                    onChange={(e) => {
-                      setBiayaSewa(e.target.value);
-                      clearFieldError("biaya_sewa");
-                    }}
-                    className={inputClass(Boolean(fieldErrors.biaya_sewa))}
-                  />
+                  <div className="relative">
+                    <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm font-semibold text-[var(--text-2)]">
+                      Rp
+                    </span>
+                    <input
+                      id="biaya_sewa"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={catalog.biayaSewaMaxLength}
+                      placeholder="10.000"
+                      value={biayaSewa}
+                      onChange={(e) => {
+                        setBiayaSewa(formatRibuan(e.target.value));
+                        clearFieldError("biaya_sewa");
+                      }}
+                      className={`${inputClass(Boolean(fieldErrors.biaya_sewa))} pl-10`}
+                    />
+                  </div>
                   {fieldErrors.biaya_sewa && (
                     <p className="mt-1.5 text-xs font-medium text-[var(--danger)]">
                       {fieldErrors.biaya_sewa}
